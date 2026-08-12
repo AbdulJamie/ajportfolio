@@ -1,302 +1,259 @@
-/* -----------------------------
-   1. FIREBASE INITIALIZATION
------------------------------ */
-// Paste your Firebase Config from the Firebase Console here:
-    const firebaseConfig = {
-    apiKey: "AIzaSyBLOA46VQExRSgl-tznSFxADpmtQBp1Y1Q",
-    authDomain: "aj-portfolio-1e48b.firebaseapp.com",
-    projectId: "aj-portfolio-1e48b",
-    storageBucket: "aj-portfolio-1e48b.firebasestorage.app",
-    messagingSenderId: "347903974201",
-    appId: "G-EDYD9QHQZW"
-    };
+import { db, auth } from "./firebase.js";
+import {
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+} from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import {
+  collection,
+  getDocs,
+  doc,
+  deleteDoc,
+  setDoc,
+  query,
+  orderBy,
+} from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
-// Initialize Firebase App & Services
-if (!firebase.apps.length) {
-  firebase.initializeApp(firebaseConfig);
-}
-const auth = firebase.auth();
-const db = firebase.firestore();
+/* ==========================================================================
+   1. DOM ELEMENTS (ALWAYS AT THE VERY TOP)
+   ========================================================================== */
+const loginView = document.getElementById("login-view");
+const dashboardView = document.getElementById("dashboard-view");
+const loginForm = document.getElementById("login-form");
+const loginEmail = document.getElementById("login-email");
+const loginPassword = document.getElementById("login-password");
+const errorMsg = document.getElementById("error-msg");
+const logoutBtn = document.getElementById("logout-btn");
 
-/* -----------------------------
-   2. STATE VARIABLES
------------------------------ */
-let editingType = null;
-let editingId = null;
+const adminProjectsList = document.getElementById("admin-projects-list");
+const projectForm = document.getElementById("project-form");
+const projectIdInput = document.getElementById("project-id");
+const formHeading = document.getElementById("form-heading");
+const submitBtn = document.getElementById("submit-btn");
+const cancelBtn = document.getElementById("cancel-btn");
 
-/* -----------------------------
-   3. AUTHENTICATION
------------------------------ */
+const titleInput = document.getElementById("title");
+const categoryInput = document.getElementById("category");
+const descriptionInput = document.getElementById("description");
+const imageInput = document.getElementById("image");
+const galleryInput = document.getElementById("gallery"); // <--- Gallery input
+const websiteInput = document.getElementById("website");
+const githubInput = document.getElementById("github");
 
-// Handles email/password sign-in
-function handleLogin(event) {
-  if (event) event.preventDefault();
+let currentProjects = [];
 
-  const email = document.getElementById("admin-email").value;
-  const password = document.getElementById("admin-password").value;
-  const errorEl = document.getElementById("gate-error");
+/* ==========================================================================
+   2. AUTH LISTENERS (LOGIN & LOGOUT)
+   ========================================================================== */
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    loginView.classList.add("hidden");
+    dashboardView.classList.remove("hidden");
+    loadAdminProjects();
+  } else {
+    loginView.classList.remove("hidden");
+    dashboardView.classList.add("hidden");
+  }
+});
 
-  auth.signInWithEmailAndPassword(email, password)
-    .then(() => {
-      console.log("Logged in successfully!");
-      if (errorEl) errorEl.textContent = ""; 
-    })
-    .catch((error) => {
-      if (errorEl) errorEl.textContent = "Login failed: " + error.message;
-    });
-}
-
-// Handles user sign-out
-function logout() {
-  auth.signOut().then(() => {
-    console.log("Signed out successfully.");
+if (loginForm) {
+  loginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = loginEmail.value.trim();
+    const password = loginPassword.value;
+    try {
+      errorMsg.style.display = "none";
+      await signInWithEmailAndPassword(auth, email, password);
+      loginForm.reset();
+    } catch (err) {
+      errorMsg.style.display = "block";
+      errorMsg.textContent = "Error: " + err.message;
+    }
   });
 }
 
-// Auth State Observer (Handles displaying panel vs login gate)
-auth.onAuthStateChanged((user) => {
-  const gateEl = document.getElementById("gate");
-  const panelEl = document.getElementById("panel");
+if (logoutBtn) {
+  logoutBtn.addEventListener("click", async () => {
+    if (confirm("Are you sure you want to log out?")) {
+      await signOut(auth);
+    }
+  });
+}
 
-  if (user) {
-    if (gateEl) gateEl.style.display = "none";
-    if (panelEl) panelEl.style.display = "block";
+/* ==========================================================================
+   3. LOAD PROJECTS FROM FIRESTORE
+   ========================================================================== */
+async function loadAdminProjects() {
+  if (!adminProjectsList) return;
+  adminProjectsList.innerHTML = `<div class="admin-project-item"><p>Loading projects...</p></div>`;
+
+  try {
+    const projectsRef = collection(db, "projects");
+    let snapshot;
+
+    try {
+      const q = query(projectsRef, orderBy("createdAt", "desc"));
+      snapshot = await getDocs(q);
+    } catch (orderError) {
+      snapshot = await getDocs(projectsRef);
+    }
+
+    if (snapshot.empty) {
+      adminProjectsList.innerHTML = `<div class="admin-project-item"><p style="color: #8c94a4;">No existing projects found.</p></div>`;
+      currentProjects = [];
+      return;
+    }
+
+    currentProjects = [];
+    adminProjectsList.innerHTML = "";
+
+    snapshot.forEach((docSnap) => {
+      const data = docSnap.data();
+      const id = docSnap.id;
+      currentProjects.push({ id, ...data });
+
+      const item = document.createElement("div");
+      item.className = "admin-project-item";
+      item.innerHTML = `
+        <div class="admin-project-info">
+          <h3>${escapeHTML(data.title || "Untitled")}</h3>
+          <p>Category: ${escapeHTML(data.category || "Uncategorized")} | ID: <code>${id}</code></p>
+        </div>
+        <div class="action-btns">
+          <button class="btn-sm edit-btn" data-id="${id}">Edit</button>
+          <button class="btn-sm delete-btn delete" data-id="${id}">Delete</button>
+        </div>
+      `;
+      adminProjectsList.appendChild(item);
+    });
+
+    attachActionListeners();
+  } catch (error) {
+    adminProjectsList.innerHTML = `<div class="admin-project-item"><p style="color: #ef4444;">Error: ${escapeHTML(error.message)}</p></div>`;
+  }
+}
+
+function attachActionListeners() {
+  document.querySelectorAll(".edit-btn").forEach((btn) => {
+    btn.addEventListener("click", () => populateFormForEdit(btn.dataset.id));
+  });
+
+  document.querySelectorAll(".delete-btn").forEach((btn) => {
+    btn.addEventListener("click", () => deleteProject(btn.dataset.id));
+  });
+}
+
+/* ==========================================================================
+   4. FORM HELPERS (EDIT & RESET)
+   ========================================================================== */
+function populateFormForEdit(docId) {
+  const project = currentProjects.find((p) => p.id === docId);
+  if (!project) return;
+
+  if (projectIdInput) projectIdInput.value = docId;
+  if (titleInput) titleInput.value = project.title || "";
+  if (categoryInput) categoryInput.value = project.category || "";
+  if (descriptionInput) descriptionInput.value = project.description || "";
+  if (imageInput) imageInput.value = project.image || "";
+  if (websiteInput) websiteInput.value = project.website || "";
+  if (githubInput) githubInput.value = project.github || "";
+
+  if (galleryInput) {
+    if (Array.isArray(project.gallery) && project.gallery.length > 0) {
+      galleryInput.value = project.gallery.join(", ");
+    } else if (typeof project.gallery === "string") {
+      galleryInput.value = project.gallery;
+    } else {
+      galleryInput.value = "";
+    }
+  }
+
+  if (formHeading) formHeading.textContent = "Edit Project";
+  if (submitBtn) submitBtn.textContent = "Update Project";
+  if (cancelBtn) cancelBtn.style.display = "inline-block";
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function resetForm() {
+  if (projectForm) projectForm.reset();
+  if (projectIdInput) projectIdInput.value = "";
+  if (formHeading) formHeading.textContent = "Add New Project";
+  if (submitBtn) submitBtn.textContent = "Add Project";
+  if (cancelBtn) cancelBtn.style.display = "none";
+}
+
+if (cancelBtn) cancelBtn.addEventListener("click", resetForm);
+
+
+/* ==========================================================================
+   👇 5. PUT YOUR FORM SUBMISSION CODE RIGHT HERE 👇
+   ========================================================================== */
+if (projectForm) {
+  projectForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const editId = projectIdInput ? projectIdInput.value.trim() : "";
     
-    // Start listening to live database updates
-    listenToProjects();
-    listenToWork();
-  } else {
-    if (gateEl) gateEl.style.display = "block";
-    if (panelEl) panelEl.style.display = "none";
-  }
-});
+    // Parse gallery input into an array
+    const galleryRaw = galleryInput ? galleryInput.value.trim() : "";
+    const galleryArray = galleryRaw 
+      ? galleryRaw.split(",").map(item => item.trim()).filter(item => item.length > 0)
+      : [];
 
-/* -----------------------------
-   4. WORK (FIRESTORE)
------------------------------ */
+    const projectData = {
+      title: titleInput ? titleInput.value.trim() : "",
+      category: categoryInput ? categoryInput.value.trim() : "",
+      description: descriptionInput ? descriptionInput.value.trim() : "",
+      image: imageInput ? imageInput.value.trim() : "",
+      gallery: galleryArray,
+      website: websiteInput ? websiteInput.value.trim() : "",
+      github: githubInput ? githubInput.value.trim() : "",
+      updatedAt: new Date().toISOString(),
+    };
 
-function getWorkFormData() {
-  return {
-    tag: document.getElementById("work-tag").value,
-    category: document.getElementById("work-category").value.trim(),
-    title: document.getElementById("work-title").value.trim(),
-    description: document.getElementById("work-description").value.trim(),
-    detail: document.getElementById("work-detail").value.trim(),
-    date: document.getElementById("work-date").value.trim()
-  };
-}
+    try {
+      if (submitBtn) submitBtn.disabled = true;
 
-async function saveWork(event) {
-  event.preventDefault();
-  const data = getWorkFormData();
+      if (editId) {
+        await setDoc(doc(db, "projects", editId), projectData, { merge: true });
+      } else {
+        projectData.createdAt = new Date().toISOString();
+        await setDoc(doc(collection(db, "projects")), projectData);
+      }
 
-  if (!data.category || !data.title || !data.description) {
-    alert("Category, title and description are required.");
-    return;
-  }
-
-  try {
-    if (editingType === "work" && editingId) {
-      await db.collection("work").doc(editingId).set(data, { merge: true });
-      alert("Work updated successfully!");
-    } else {
-      data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-      await db.collection("work").add(data);
-      alert("Work added successfully!");
+      resetForm();
+      loadAdminProjects();
+    } catch (err) {
+      console.error("Error saving project:", err);
+      alert("Error saving: " + err.message);
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
-
-    resetEditing();
-    document.getElementById("work-form").reset();
-  } catch (error) {
-    console.error("Error saving work:", error);
-    alert("Error saving work: " + error.message);
-  }
+  });
 }
 
-async function editWork(id) {
-  try {
-    const doc = await db.collection("work").doc(id).get();
-    if (!doc.exists) return alert("Work entry not found!");
 
-    const item = doc.data();
-    editingType = "work";
-    editingId = id;
-
-    document.getElementById("work-tag").value = item.tag || "built";
-    document.getElementById("work-category").value = item.category || "";
-    document.getElementById("work-title").value = item.title || "";
-    document.getElementById("work-description").value = item.description || "";
-    document.getElementById("work-detail").value = item.detail || "";
-    document.getElementById("work-date").value = item.date || "";
-
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  } catch (error) {
-    console.error("Error editing work:", error);
-  }
-}
-
-async function deleteWork(id) {
-  if (!confirm("Delete this work entry?")) return;
-  try {
-    await db.collection("work").doc(id).delete();
-  } catch (error) {
-    console.error("Error deleting work:", error);
-  }
-}
-
-function listenToWork() {
-  db.collection("work")
-    .orderBy("createdAt", "desc")
-    .onSnapshot((snapshot) => {
-      const countEl = document.getElementById("work-count");
-      if (countEl) countEl.textContent = snapshot.size;
-    });
-}
-
-/* -----------------------------
-   5. PROJECTS (FIRESTORE)
------------------------------ */
-
-function getProjectFormData() {
-  const tags = document
-    .getElementById("project-tags")
-    .value
-    .split(",")
-    .map(tag => tag.trim())
-    .filter(Boolean);
-
-  return {
-    projectType: document.getElementById("project-type").value,
-    category: document.getElementById("project-category").value.trim(),
-    title: document.getElementById("project-title").value.trim(),
-    description: document.getElementById("project-description").value.trim(),
-    detail: document.getElementById("project-detail").value.trim(),
-    url: document.getElementById("project-url").value.trim(),
-    tags: tags,
-    status: document.getElementById("project-status").value
-  };
-}
-
-async function saveProject(event) {
-  event.preventDefault();
-  const data = getProjectFormData();
-
-  if (!data.category || !data.title || !data.description) {
-    alert("Category, project name and description are required.");
-    return;
-  }
+/* ==========================================================================
+   6. DELETE FUNCTION & UTILITIES (AT THE BOTTOM)
+   ========================================================================== */
+async function deleteProject(docId) {
+  if (!confirm("Are you sure you want to delete this project?")) return;
 
   try {
-    if (editingType === "project" && editingId) {
-      await db.collection("projects").doc(editingId).set(data, { merge: true });
-      alert("Project updated successfully!");
-    } else {
-      data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-      await db.collection("projects").add(data);
-      alert("Project added successfully!");
-    }
-
-    resetEditing();
-    document.getElementById("project-form").reset();
-  } catch (error) {
-    console.error("Error saving project:", error);
-    alert("Error saving project: " + error.message);
+    await deleteDoc(doc(db, "projects", docId));
+    loadAdminProjects();
+  } catch (err) {
+    console.error("Error deleting project:", err);
+    alert("Error deleting: " + err.message);
   }
 }
 
-async function editProject(id) {
-  try {
-    const doc = await db.collection("projects").doc(id).get();
-    if (!doc.exists) return alert("Project not found!");
-
-    const item = doc.data();
-    editingType = "project";
-    editingId = id;
-
-    document.getElementById("project-type").value = item.projectType || "website";
-    document.getElementById("project-category").value = item.category || "";
-    document.getElementById("project-title").value = item.title || "";
-    document.getElementById("project-description").value = item.description || "";
-    document.getElementById("project-detail").value = item.detail || "";
-    document.getElementById("project-url").value = item.url || "";
-    document.getElementById("project-tags").value = Array.isArray(item.tags) ? item.tags.join(", ") : "";
-    document.getElementById("project-status").value = item.status || "Active";
-
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  } catch (error) {
-    console.error("Error loading project for edit:", error);
-  }
+function escapeHTML(str) {
+  return String(str || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
 }
-
-async function deleteProject(id) {
-  if (!confirm("Delete this project?")) return;
-  try {
-    await db.collection("projects").doc(id).delete();
-  } catch (error) {
-    console.error("Error deleting project:", error);
-  }
-}
-
-function listenToProjects() {
-  db.collection("projects")
-    .orderBy("createdAt", "desc")
-    .onSnapshot((snapshot) => {
-      const container = document.getElementById("projects-list");
-      if (container) container.innerHTML = "";
-
-      snapshot.forEach((doc) => {
-        const item = doc.data();
-        const id = doc.id;
-
-        const projectCard = document.createElement("div");
-        projectCard.className = "project-card";
-        projectCard.innerHTML = `
-          <h3>${item.title} (${item.category})</h3>
-          <p>${item.description}</p>
-          <button onclick="editProject('${id}')">Edit</button>
-          <button onclick="deleteProject('${id}')">Delete</button>
-        `;
-        if (container) container.appendChild(projectCard);
-      });
-
-      const countEl = document.getElementById("project-count");
-      if (countEl) countEl.textContent = snapshot.size;
-    });
-}
-
-/* -----------------------------
-   6. UTILITIES & EDIT STATE
------------------------------ */
-
-function resetEditing() {
-  editingType = null;
-  editingId = null;
-}
-
-/* -----------------------------
-   7. EVENT LISTENERS
------------------------------ */
-
-document.addEventListener("DOMContentLoaded", () => {
-  // Login Handlers
-  const loginBtn = document.getElementById("login-button");
-  if (loginBtn) loginBtn.addEventListener("click", handleLogin);
-
-  const pwdInput = document.getElementById("admin-password");
-  if (pwdInput) {
-    pwdInput.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") handleLogin(event);
-    });
-  }
-
-  // Logout Handler
-  const logoutBtn = document.getElementById("logout-button");
-  if (logoutBtn) logoutBtn.addEventListener("click", logout);
-
-  // Form Submissions
-  const workForm = document.getElementById("work-form");
-  if (workForm) workForm.addEventListener("submit", saveWork);
-
-  const projectForm = document.getElementById("project-form");
-  if (projectForm) projectForm.addEventListener("submit", saveProject);
-});

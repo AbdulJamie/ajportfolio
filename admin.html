@@ -1,528 +1,175 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-
-  <meta charset="UTF-8">
-
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0">
-
-  <title>Aj — Portfolio Admin</title>
-
-  <link
-    rel="preconnect"
-    href="https://fonts.googleapis.com">
-
-  <link
-    rel="preconnect"
-    href="https://fonts.gstatic.com"
-    crossorigin>
-
-  <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
-    rel="stylesheet">
-
-  <link rel="stylesheet" href="css/admin.css">
-
-</head>
-
-<body>
-
-<div class="grid-bg"></div>
-
-
-<!-- LOGIN -->
-
-<div id="gate">
-
-  <div class="gate-mark">
-    aj<span>@</span>admin
-  </div>
-
-  <h1>Private workspace</h1>
-
-  <p>
-    Portfolio content management
-  </p>
-
-  <input
-    type="password"
-    id="admin-password"
-    placeholder="Admin password"
-    autocomplete="current-password">
-
-  <button id="login-button">
-    Enter dashboard
-  </button>
-
-  <div id="gate-error"></div>
-
-</div>
-
-
-<!-- DASHBOARD -->
-
-<div id="panel">
-
-  <header class="admin-header">
-
-    <div>
-      <div class="admin-brand">
-        aj<span>@</span>portfolio
-      </div>
-
-      <div class="admin-subtitle">
-        content management
-      </div>
-    </div>
-
-    <div class="header-actions">
-
-      <a
-        href="index.html"
-        target="_blank"
-        class="small-button">
-        View site
-      </a>
-
-      <button
-        class="small-button"
-        id="logout-button">
-        Logout
-      </button>
-
-    </div>
-
-  </header>
-
-
-  <main class="admin-main">
-
-    <div class="dashboard-intro">
-
-      <div>
-
-        <div class="eyebrow">
-          ADMIN / DASHBOARD
-        </div>
-
-        <h1>Manage portfolio</h1>
-
-        <p>
-          Add the work, projects and achievements you want visitors to see.
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard | Portfolio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/admin.css" />
+    <style>
+      .hidden {
+        display: none !important;
+      }
+      .login-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        background-color: #0a0c10;
+        color: #f0f2f5;
+      }
+      .login-card {
+        background: #12151c;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+        padding: 2.5rem;
+        width: 100%;
+        max-width: 400px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+      }
+      .error-msg {
+        color: #ef4444;
+        font-size: 0.85rem;
+        margin-bottom: 1rem;
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- LOGIN VIEW -->
+     
+    <div id="login-view" class="login-container">
+      <div class="login-card">
+        <h1>Admin Access</h1>
+        <p
+          style="
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+          "
+        >
+          Sign in to manage your portfolio content.
         </p>
 
-      </div>
+        <p id="error-msg" class="error-msg"></p>
 
-    </div>
-
-
-    <div class="warning">
-
-      <strong>Local storage mode</strong>
-
-      <span>
-        Changes currently stay in this browser.
-        Firebase can replace this storage later.
-      </span>
-
-    </div>
-
-
-    <!-- STATS -->
-
-    <div class="stats-grid">
-
-      <div class="stat-card">
-        <span>WORK</span>
-        <strong id="work-count">0</strong>
-      </div>
-
-      <div class="stat-card">
-        <span>PROJECTS</span>
-        <strong id="project-count">0</strong>
-      </div>
-
-      <div class="stat-card">
-        <span>STORAGE</span>
-        <strong>LOCAL</strong>
-      </div>
-
-    </div>
-
-
-    <!-- ADD WORK -->
-
-    <section class="admin-section">
-
-      <div class="section-title">
-
-        <div>
-          <span>01</span>
-          <h2>Work / Achievement</h2>
-        </div>
-
-      </div>
-
-
-      <form id="work-form">
-
-        <div class="form-grid">
-
-          <div>
-            <label for="work-tag">
-              Type
-            </label>
-
-            <select id="work-tag">
-
-              <option value="fixed">
-                Fixed
-              </option>
-
-              <option value="built">
-                Built
-              </option>
-
-              <option value="optimized">
-                Optimized
-              </option>
-
-              <option value="achievement">
-                Achievement
-              </option>
-
-            </select>
+        <form id="login-form">
+          <div class="form-group">
+            <label for="login-email">Admin Email</label>
+            <input type="email" id="login-email" required placeholder="" />
           </div>
 
-
-          <div>
-            <label for="work-date">
-              Date / Year
-            </label>
-
+          <div class="form-group">
+            <label for="login-password">Password</label>
             <input
-              type="text"
-              id="work-date"
-              placeholder="2026">
+              type="password"
+              id="login-password"
+              required
+              placeholder=""
+            />
           </div>
 
-        </div>
-
-
-        <label for="work-category">
-          Category
-        </label>
-
-        <input
-          type="text"
-          id="work-category"
-          placeholder="Dual-ISP MikroTik network">
-
-
-        <label for="work-title">
-          Title
-        </label>
-
-        <input
-          type="text"
-          id="work-title"
-          placeholder="What you actually built or solved">
-
-
-        <label for="work-description">
-          Description
-        </label>
-
-        <textarea
-          id="work-description"
-          placeholder="Explain the problem, what you did and why it mattered."></textarea>
-
-
-        <label for="work-detail">
-          Result / Detail
-        </label>
-
-        <input
-          type="text"
-          id="work-detail"
-          placeholder="→ result or useful technical detail">
-
-
-        <div class="form-actions">
-
-          <button
-            type="submit"
-            class="button primary">
-            Add work
-          </button>
-
-          <button
-            type="reset"
-            class="button secondary">
-            Clear
-          </button>
-
-        </div>
-
-      </form>
-
-    </section>
-
-
-    <!-- PROJECT -->
-
-    <section class="admin-section">
-
-      <div class="section-title">
-
-        <div>
-          <span>02</span>
-          <h2>Website / Project</h2>
-        </div>
-
-      </div>
-
-
-      <form id="project-form">
-
-        <div class="form-grid">
-
-          <div>
-
-            <label for="project-type">
-              Type
-            </label>
-
-            <select id="project-type">
-
-              <option value="website">
-                Website
-              </option>
-
-              <option value="system">
-                System
-              </option>
-
-              <option value="network">
-                Network
-              </option>
-
-              <option value="experiment">
-                Experiment
-              </option>
-
-            </select>
-
-          </div>
-
-
-          <div>
-
-            <label for="project-status">
-              Status
-            </label>
-
-            <select id="project-status">
-
-              <option value="Active">
-                Active
-              </option>
-
-              <option value="Completed">
-                Completed
-              </option>
-
-              <option value="Maintained">
-                Maintained
-              </option>
-
-              <option value="Experiment">
-                Experiment
-              </option>
-
-            </select>
-
-          </div>
-
-        </div>
-
-
-        <label for="project-category">
-          Category
-        </label>
-
-        <input
-          type="text"
-          id="project-category"
-          placeholder="Web Development">
-
-
-        <label for="project-title">
-          Project Name
-        </label>
-
-        <input
-          type="text"
-          id="project-title"
-          placeholder="Moonlink WiFi">
-
-
-        <label for="project-description">
-          Description
-        </label>
-
-        <textarea
-          id="project-description"
-          placeholder="What is this project and what does it do?"></textarea>
-
-
-        <label for="project-detail">
-          Technical Detail
-        </label>
-
-        <input
-          type="text"
-          id="project-detail"
-          placeholder="→ built for a real local network">
-
-
-        <label for="project-url">
-          Live Website URL
-        </label>
-
-        <input
-          type="url"
-          id="project-url"
-          placeholder="https://example.com">
-
-
-        <label for="project-tags">
-          Technologies
-        </label>
-
-        <input
-          type="text"
-          id="project-tags"
-          placeholder="HTML, CSS, JavaScript, MikroTik">
-
-
-        <div class="form-actions">
-
-          <button
-            type="submit"
-            class="button primary">
-            Add project
-          </button>
-
-          <button
-            type="reset"
-            class="button secondary">
-            Clear
-          </button>
-
-        </div>
-
-      </form>
-
-    </section>
-
-
-    <!-- CURRENT CONTENT -->
-
-    <section class="admin-section">
-
-      <div class="section-title">
-
-        <div>
-          <span>03</span>
-          <h2>Published content</h2>
-        </div>
-
-      </div>
-
-
-      <div id="content-list"></div>
-
-    </section>
-
-
-    <!-- EXPORT -->
-
-    <section class="admin-section">
-
-      <div class="section-title">
-
-        <div>
-          <span>04</span>
-          <h2>Backup</h2>
-        </div>
-
-      </div>
-
-
-      <p class="section-description">
-        Export your content before making major changes.
-      </p>
-
-
-      <div class="backup-actions">
-
-        <button
-          class="button primary"
-          id="export-button">
-          Export JSON
-        </button>
-
-        <button
-          class="button secondary"
-          id="import-button">
-          Import JSON
-        </button>
-
-        <input
-          type="file"
-          id="import-file"
-          accept=".json"
-          hidden>
-
-      </div>
-
-
-      <textarea
-        id="export-box"
-        readonly
-        placeholder="Your exported JSON will appear here..."></textarea>
-
-    </section>
-
-
-  </main>
-
-
-  <footer class="admin-footer">
-
-    <span>
-      aj@portfolio / admin
-    </span>
-
-    <span>
-      local development mode
-    </span>
-
-  </footer>
-
+          <div class="form-actions">
+  <a href="index.html" class="btn btn-secondary">
+    &larr; Back
+  </a>
+  <button type="submit" class="btn btn-primary">
+    Log In
+  </button>
 </div>
+        </form>
+      </div>
+    </div>
 
-<!-- Firebase App (the core Firebase SDK) -->
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-<!-- Firebase Authentication -->
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-<!-- Firebase Firestore (for storing your portfolio entries) -->
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-<script src="js/admin.js"></script>
-<script type="module" src="firebase.js"></script>
+    <!-- ADMIN DASHBOARD VIEW -->
+    <div id="dashboard-view" class="dashboard-container hidden">
+      <header class="admin-header">
+        <h2>Portfolio Manager</h2>
+        <button id="logout-btn" class="btn-sm delete">Log Out</button>
+      </header>
 
-</body>
+      <main class="admin-main">
+        <section class="form-section">
+          <h3 id="form-heading">Add New Project</h3>
+          <form id="project-form">
+            <input type="hidden" id="project-id" />
+
+            <div class="form-group">
+              <label for="title">Project Title</label>
+              <input type="text" id="title" required />
+            </div>
+
+            <div class="form-group">
+              <label for="category">Category</label>
+              <input
+                type="text"
+                id="category"
+                placeholder="Web App, Design, etc."
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="description">Description</label>
+              <textarea id="description" rows="4"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="image">Main Cover Image Path / URL</label>
+              <input
+                type="text"
+                id="image"
+                placeholder="images/moonlink.png or https://..."
+              />
+            </div>
+            <div class="form-group">
+              <label for="gallery"
+                >Additional Image Paths (Comma Separated)</label
+              >
+              <textarea
+                id="gallery"
+                rows="2"
+                placeholder="images/image1.png, images/image2.png"
+              ></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="website">Live Link</label>
+              <input type="url" id="website" />
+            </div>
+
+            <div class="form-group">
+              <label for="github">GitHub Repo</label>
+              <input type="url" id="github" />
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="submit-btn" class="btn-primary">
+                Add Project
+              </button>
+              <button
+                type="button"
+                id="cancel-btn"
+                class="btn-secondary"
+                style="display: none"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section class="list-section">
+          <h3>Existing Projects</h3>
+          <div id="admin-projects-list"></div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="js/admin.js"></script>
+  </body>
 </html>

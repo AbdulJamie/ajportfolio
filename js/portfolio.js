@@ -316,3 +316,49 @@ document.addEventListener("DOMContentLoaded", () => {
   setupYear();
 
 });
+function displayPublicProjects() {
+  // 1. Target the HTML container where projects should appear
+  const container = document.getElementById("public-projects");
+
+  if (!container) return; // Stop if container doesn't exist on this page
+
+  // 2. Read projects from Firestore ordered by creation date
+  db.collection("projects")
+    .orderBy("createdAt", "desc")
+    .get()
+    .then((querySnapshot) => {
+      container.innerHTML = ""; // Clear existing placeholder content
+
+      querySnapshot.forEach((doc) => {
+        const project = doc.data();
+
+        // 3. Create a card element for each project
+        const projectCard = document.createElement("div");
+        projectCard.className = "portfolio-card";
+        
+        projectCard.innerHTML = `
+          <h3>${project.title}</h3>
+          <span class="category">${project.category}</span>
+          <p>${project.description}</p>
+          ${project.url ? `<a href="${project.url}" target="_blank">View Project</a>` : ""}
+        `;
+
+        // 4. Append to the public page
+        container.appendChild(projectCard);
+      });
+    })
+    .catch((error) => {
+      console.error("Error fetching projects: ", error);
+    });
+}
+
+// Run the function when the page loads
+document.addEventListener("DOMContentLoaded", displayPublicProjects);
+// Example rendering logic inside modal or card:
+const coverImage = project.image || 'images/default-placeholder.png';
+
+modalContainer.innerHTML = `
+  <div class="modal-image-wrapper">
+    <img src="${coverImage}" alt="${project.title}" />
+  </div>
+`;
